@@ -1,0 +1,15 @@
+1. ¿Cómo detecta MediaPipe los landmarks corporales?
+MediaPipe utiliza una red neuronal de dos pasos: primero un detector de cuerpos (BlazePose Detector) que localiza la región de interés (ROI) de la persona, y luego un modelo de landmarks que predice 33 puntos clave en 3D (x, y, z) dentro de esa ROI. Devuelve coordenadas normalizadas [0.0, 1.0] respecto a la imagen y un valor de "visibilidad" que indica la probabilidad de que el punto no esté ocluido.
+
+2. Matemáticamente: ¿Cómo calculaste el ángulo de codo?
+Se utilizan los vectores formados por [Hombro->Codo] y [Muñeca->Codo]. Se aplica la fórmula del producto punto: A · B = |A||B| cos(θ). Despejando θ = arccos((A·B) / (|A||B|)). Es correcto porque el producto punto relaciona geométricamente dos vectores independientemente de su rotación en el espacio, dándonos el ángulo menor entre ellos de forma eficiente.
+
+3. ¿Qué es la "ratio horizontal normalizada"?
+Es la relación entre la distancia horizontal (eje X) de la muñeca al hombro dividida por el ancho de los hombros. Ayuda a distinguir "Extendido" de "Abajo" porque en un brazo abajo, la X de la muñeca es similar a la del hombro (ratio ≈ 0), mientras que en extendido la distancia es máxima (ratio > 0.8), haciendo la detección robusta ante diferentes distancias de la cámara.
+
+4. ¿Qué técnicas implementaste para reducir ruido (smoothing/histeresis)?
+Implementé un "Smoothing" (suavizado) usando un promedio exponencial ponderado (alpha blending) en los ángulos calculados: angulo_suave = alpha * nuevo + (1-alpha) * anterior. Esto reduce el "jitter" o temblor de los landmarks frame a frame, haciendo que los movimientos del robot sean fluidos y no parpadeen entre estados.
+
+5. Dos limitaciones y mejoras:
+Lim 1: Oclusión (si cruzo los brazos). Mejora: Usar la coordenada Z que provee MediaPipe para entender profundidad y no perder el tracking o usar un filtro de Kalman.
+Lim 2: Ángulo de cámara lateral (perspectiva). Mejora: Normalizar las coordenadas 3D rotando el esqueleto virtualmente para que quede de frente antes de calcular los ángulos.
